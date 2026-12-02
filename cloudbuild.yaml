@@ -5,6 +5,8 @@ timeout: 3600s
 
 substitutions:
   _DEPLOY_TOPIC: psff-gitops-deploys
+  _ARTIFACT_REGISTRY_PROJECT: images-512519
+  _ARTIFACT_REGISTRY_REPOSITORY: psff-images
 
 steps:
   - id: Prepare build metadata
@@ -15,7 +17,7 @@ steps:
       - |
         COMMIT_SHA_SAFE="$COMMIT_SHA"
         SHORT_SHA_SAFE="$SHORT_SHA"
-        IMAGE_REPO="europe-west1-docker.pkg.dev/$PROJECT_ID/psff-images/psff-torrents-ui"
+        IMAGE_REPO="europe-west1-docker.pkg.dev/${_ARTIFACT_REGISTRY_PROJECT}/${_ARTIFACT_REGISTRY_REPOSITORY}/psff-torrents-ui"
         printf 'COMMIT_SHA_SAFE=%s\nSHORT_SHA_SAFE=%s\nIMAGE_SHA_TAG=sha-%s\nIMAGE_REPO=%s\n' \
           "$${COMMIT_SHA_SAFE}" "$${SHORT_SHA_SAFE}" "$${SHORT_SHA_SAFE}" "$${IMAGE_REPO}" > /workspace/.cloudbuild.env
 
