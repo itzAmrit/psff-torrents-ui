@@ -5,6 +5,7 @@ timeout: 3600s
 
 substitutions:
   _DEPLOY_TOPIC: psff-gitops-deploys
+  _SOURCE_SHA: ""
   _ARTIFACT_REGISTRY_PROJECT: images-512519
   _ARTIFACT_REGISTRY_REPOSITORY: psff-images
 
@@ -15,8 +16,15 @@ steps:
     args:
       - -ceu
       - |
-        COMMIT_SHA_SAFE="$COMMIT_SHA"
-        SHORT_SHA_SAFE="$SHORT_SHA"
+        COMMIT_SHA_SAFE="$${COMMIT_SHA:-}"
+        if [ -z "$${COMMIT_SHA_SAFE}" ]; then
+          COMMIT_SHA_SAFE="${_SOURCE_SHA}"
+        fi
+        if ! [[ "$${COMMIT_SHA_SAFE}" =~ ^[0-9a-fA-F]{40}$ ]]; then
+          echo "A full 40-character source commit SHA is required. Set _SOURCE_SHA for manual builds." >&2
+          exit 1
+        fi
+        SHORT_SHA_SAFE="$${COMMIT_SHA_SAFE:0:7}"
         IMAGE_REPO="europe-west1-docker.pkg.dev/${_ARTIFACT_REGISTRY_PROJECT}/${_ARTIFACT_REGISTRY_REPOSITORY}/psff-torrents-ui"
         printf 'COMMIT_SHA_SAFE=%s\nSHORT_SHA_SAFE=%s\nIMAGE_SHA_TAG=sha-%s\nIMAGE_REPO=%s\n' \
           "$${COMMIT_SHA_SAFE}" "$${SHORT_SHA_SAFE}" "$${SHORT_SHA_SAFE}" "$${IMAGE_REPO}" > /workspace/.cloudbuild.env
