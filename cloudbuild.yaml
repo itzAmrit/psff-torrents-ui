@@ -44,10 +44,13 @@ steps:
       - -ceu
       - |
         . /workspace/.cloudbuild.env
+        docker pull "$${IMAGE_REPO}:buildcache" || true
         docker build \
+          --cache-from "$${IMAGE_REPO}:buildcache" \
           --file ./Dockerfile \
           --tag "$${IMAGE_REPO}:$${IMAGE_SHA_TAG}" \
           --tag "$${IMAGE_REPO}:latest" \
+          --tag "$${IMAGE_REPO}:buildcache" \
           .
 
   - id: Push image
@@ -61,6 +64,7 @@ steps:
         . /workspace/.cloudbuild.env
         docker push "$${IMAGE_REPO}:$${IMAGE_SHA_TAG}"
         docker push "$${IMAGE_REPO}:latest"
+        docker push "$${IMAGE_REPO}:buildcache"
 
   - id: Publish deploy request
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
