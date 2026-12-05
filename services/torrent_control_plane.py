@@ -288,6 +288,9 @@ class ControlHandler(BaseHTTPRequestHandler):
         if endpoint == "torrents/info":
             self._json(aggregate_info(f"?{path.query}" if path.query else ""))
             return
+        if endpoint == "transfer/info":
+            self._json(aggregate_server_state())
+            return
         if endpoint == "sync/maindata":
             values = aggregate_info()
             self._json(
