@@ -32,6 +32,16 @@ class TorrentControlPlaneTests(unittest.TestCase):
             "abc123",
         )
 
+    def test_response_headers_preserves_session_cookie(self):
+        class Headers:
+            def items(self):
+                return [("Set-Cookie", "SID=abc123; Path=/"), ("X-Ignored", "value")]
+
+        self.assertEqual(
+            CONTROL.response_headers(Headers()),
+            {"Set-Cookie": "SID=abc123; Path=/"},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

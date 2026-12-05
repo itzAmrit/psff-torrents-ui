@@ -84,7 +84,7 @@ def response_headers(headers) -> dict[str, str]:
     return {
         key: value
         for key, value in headers.items()
-        if key.lower() in {"content-type", "content-disposition", "content-length"}
+        if key.lower() in {"content-type", "content-disposition", "content-length", "set-cookie"}
     }
 
 
