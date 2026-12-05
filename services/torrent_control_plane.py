@@ -196,31 +196,30 @@ def torrent_hash_node(torrent_hash: str) -> str | None:
 
 def aggregate_server_state() -> dict[str, object]:
     state = {"alltime_dl": 0, "alltime_ul": 0, "free_space_on_disk": 0, "dlspeed": 0, "upspeed": 0}
-    free_values = []
     for node in NODES:
-        status, _, payload = request_node(str(node["id"]), "/transfer/info")
+        status, _, payload = request_node(str(node["id"]), "/sync/maindata")
         if status != 200:
             continue
         try:
-            value = json.loads(payload.decode("utf-8"))
+            value = json.loads(payload.decode("utf-8")).get("server_state", {})
         except ValueError:
             continue
         for key in ("alltime_dl", "alltime_ul", "dlspeed", "upspeed"):
             state[key] += int(value.get(key) or 0)
         if value.get("free_space_on_disk") is not None:
-            free_values.append(int(value["free_space_on_disk"]))
-    state["free_space_on_disk"] = sum(free_values)
+            state["free_space_on_disk"] += int(value["free_space_on_disk"])
     return state
 
 
 def choose_node() -> str:
     candidates = []
     for node in NODES:
-        status, _, payload = request_node(str(node["id"]), "/transfer/info")
+        status, _, payload = request_node(str(node["id"]), "/sync/maindata")
         free_bytes = 0
         if status == 200:
             try:
-                free_bytes = int((json.loads(payload.decode("utf-8")) or {}).get("free_space_on_disk") or 0)
+                server_state = (json.loads(payload.decode("utf-8")) or {}).get("server_state", {})
+                free_bytes = int(server_state.get("free_space_on_disk") or 0)
             except (ValueError, TypeError):
                 pass
         reserved_bytes = int(float(node["reserved_gib"]) * 1024 * 1024 * 1024)
