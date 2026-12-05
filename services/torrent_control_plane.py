@@ -126,9 +126,15 @@ class NodeClient:
         )
         if status not in {200, 204}:
             raise RuntimeError(f"qBittorrent login failed for {self.node['id']}: HTTP {status} {payload[:120]!r}")
-        sid = parse_cookie_value(headers, "SID") or parse_cookie_value(headers, "sid")
-        self.cookie = f"SID={sid}" if sid else ""
-        if not sid:
+        cookie_name = ""
+        sid = ""
+        for candidate in ("QBT_SID_8080", "SID", "sid"):
+            sid = parse_cookie_value(headers, candidate)
+            if sid:
+                cookie_name = candidate
+                break
+        self.cookie = f"{cookie_name}={sid}" if sid else ""
+        if not self.cookie:
             raise RuntimeError(f"qBittorrent did not return a session for {self.node['id']}")
 
     def request(self, path: str, method: str = "GET", body: bytes | None = None, content_type: str = ""):

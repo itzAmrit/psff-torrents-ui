@@ -42,6 +42,14 @@ class TorrentControlPlaneTests(unittest.TestCase):
             {"Set-Cookie": "SID=abc123; Path=/"},
         )
 
+    def test_parse_cookie_value_supports_current_qbittorrent_cookie_name(self):
+        self.assertEqual(
+            CONTROL.parse_cookie_value(
+                {"set-cookie": "QBT_SID_8080=abc123; Path=/"}, "QBT_SID_8080"
+            ),
+            "abc123",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
