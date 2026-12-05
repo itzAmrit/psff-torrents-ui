@@ -26,6 +26,12 @@ class TorrentControlPlaneTests(unittest.TestCase):
         self.assertEqual(CONTROL.NODES[0]["id"], "europe")
         self.assertIn("qbittorrent", CONTROL.NODES[0]["url"])
 
+    def test_parse_cookie_value_accepts_normalized_response_headers(self):
+        self.assertEqual(
+            CONTROL.parse_cookie_value({"set-cookie": "SID=abc123; Path=/"}, "SID"),
+            "abc123",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

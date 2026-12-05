@@ -69,7 +69,12 @@ def read_password() -> str:
 
 def parse_cookie_value(headers, name: str) -> str:
     cookie = SimpleCookie()
-    for value in headers.get_all("Set-Cookie", []):
+    if hasattr(headers, "get_all"):
+        values = headers.get_all("Set-Cookie", [])
+    else:
+        value = headers.get("set-cookie") or headers.get("Set-Cookie") or ""
+        values = value if isinstance(value, list) else [value]
+    for value in values:
         cookie.load(value)
     morsel = cookie.get(name)
     return morsel.value if morsel else ""
