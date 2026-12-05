@@ -8,6 +8,7 @@ ENV PYTHONPATH=/opt/transferit
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY docker-entrypoint.d/10-start-yt-dlp.sh /docker-entrypoint.d/10-start-yt-dlp.sh
 COPY services/yt_dlp_server.py /opt/psff/yt_dlp_server.py
+COPY services/torrent_control_plane.py /opt/psff/torrent_control_plane.py
 COPY index.html /usr/share/nginx/html/index.html
 COPY restore-bootstrap.js /usr/share/nginx/html/restore-bootstrap.js
 

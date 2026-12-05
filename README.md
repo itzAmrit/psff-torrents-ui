@@ -14,6 +14,12 @@ This repo is the source of truth for the custom torrent UI served at `torrents.p
 
 The UI uses all of those directly from the browser, so the reverse proxy on the same host must expose them.
 
+The production `/api/v2/...` path is served by the bundled control plane. It
+keeps the browser-compatible qBittorrent API, aggregates torrent state from
+the Europe, Asia, and US nodes, and routes actions to the node that owns each
+torrent hash. qBittorrent configuration remains local to each node; the
+control plane is the shared source of routing state.
+
 ## yt-dlp downloads
 
 The UI image includes a small local worker around the `yt-dlp` CLI. It accepts
