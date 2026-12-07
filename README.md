@@ -44,6 +44,15 @@ bucket-backed `/downloads` tree.
 The browser polls the jobs endpoint every two seconds and shows percentage,
 speed, ETA, destination, completion or failure state, and a cancel action.
 
+## Torrent file imports
+
+Uploaded `.torrent` files are paused by default. This prevents qBittorrent from
+fetching missing pieces from peers when the matching payload is being restored
+from GCS or verified on the VM. After the local files are present and verified,
+resume the torrent from the UI. The upload form has an explicit
+`Start uploaded torrents immediately` option for a genuinely new torrent that
+should download from peers; magnet-link imports keep their normal behavior.
+
 ## Run the UI only
 
 ```bash

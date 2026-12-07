@@ -1101,6 +1101,14 @@
       accent-color: var(--accent-2);
     }
 
+    .field-help {
+      display: block;
+      margin-top: -4px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
     .compact-row button {
       padding: 8px 11px;
       font-size: 12px;
@@ -1639,6 +1647,11 @@
         <div class="field span-4">
           <label for="torrentFiles">Torrent files</label>
           <input id="torrentFiles" type="file" multiple accept=".torrent,application/x-bittorrent">
+          <label class="inline-check" for="startUploadedTorrents">
+            <input id="startUploadedTorrents" type="checkbox">
+            <span>Start uploaded torrents immediately</span>
+          </label>
+          <small class="field-help">Leave this off when restoring data from GCS; uploaded torrents stay paused until you verify the local files.</small>
           <div style="display:grid; gap:10px; margin-top:12px;">
             <button id="addMagnetButton" type="button">Add magnet links</button>
             <button id="addYtDlpButton" type="button">Download with yt-dlp</button>
@@ -2057,6 +2070,7 @@
       lastRefresh: document.getElementById('lastRefresh'),
       magnetInput: document.getElementById('magnetInput'),
       torrentFiles: document.getElementById('torrentFiles'),
+      startUploadedTorrents: document.getElementById('startUploadedTorrents'),
       addMagnetButton: document.getElementById('addMagnetButton'),
       addYtDlpButton: document.getElementById('addYtDlpButton'),
       addTransferItButton: document.getElementById('addTransferItButton'),
@@ -4231,6 +4245,11 @@
             const form = new FormData();
             form.append('torrents', entry.file, entry.file.name);
             form.append('savepath', entry.savePath || '/downloads');
+            // Uploaded .torrent files are commonly used to attach existing
+            // GCS-restored data. Keep them paused by default so qBittorrent
+            // cannot fetch missing pieces from peers while that data is being
+            // restored or verified. New torrents can be started explicitly.
+            form.append('paused', els.startUploadedTorrents.checked ? 'false' : 'true');
             const category = String(entry.category || '').trim();
             if (category) {
               form.append('category', category);
@@ -4244,9 +4263,16 @@
           }
           els.torrentFiles.value = '';
           const uploadedCount = state.add.uploads.length;
+          const uploadsPaused = !els.startUploadedTorrents.checked;
           state.add.uploads = [];
           closeAddMagnetModal();
-          setStatus(els.actionStatus, `Uploaded ${uploadedCount} torrent file(s).`, 'ok');
+          setStatus(
+            els.actionStatus,
+            uploadsPaused
+              ? `Uploaded ${uploadedCount} torrent file(s) paused. Verify GCS-restored files, then resume them.`
+              : `Uploaded ${uploadedCount} torrent file(s).`,
+            'ok'
+          );
         } else if (state.add.mode === 'yt-dlp' || state.add.mode === 'transfer-it') {
           const isTransferIt = state.add.mode === 'transfer-it';
           const endpoint = isTransferIt ? '/transfer-it/download' : '/yt-dlp/download';
