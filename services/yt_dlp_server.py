@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 
 DOWNLOAD_ROOT = Path(os.environ.get("YT_DLP_DOWNLOAD_ROOT", "/srv/downloads")).resolve()
@@ -20,6 +20,12 @@ LISTEN_HOST = os.environ.get("YT_DLP_LISTEN_HOST", "127.0.0.1")
 LISTEN_PORT = int(os.environ.get("YT_DLP_LISTEN_PORT", "8090"))
 MAX_BODY_BYTES = 64 * 1024
 SYNC_AGENT_URL = os.environ.get("TSFF_SYNC_AGENT_URL", "http://torrents-sync-agent:9099").rstrip("/")
+TELEGRAM_STATUS_URL = os.environ.get(
+    "TSFF_TELEGRAM_STATUS_URL", "https://api.paidshitforfree.com/telegram/audiobooks/status"
+)
+TELEGRAM_STATUS_TOKEN_FILE = os.environ.get(
+    "TSFF_TELEGRAM_STATUS_TOKEN_FILE", "/run/secrets/telegram-status-token"
+)
 SYNC_WAIT_SECONDS = int(os.environ.get("TRANSFER_IT_SYNC_WAIT_SECONDS", "7200"))
 SYNC_BACKGROUND_WAIT_SECONDS = max(
     SYNC_WAIT_SECONDS,
@@ -52,6 +58,33 @@ POSTPROCESS_MARKERS = (
     "[EmbedSubtitle]",
     "[EmbedThumbnail]",
 )
+
+
+class NoStatusRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def telegram_status():
+    """Read aggregate status through a fixed, read-only upstream endpoint."""
+    try:
+        token = Path(TELEGRAM_STATUS_TOKEN_FILE).read_text().strip()
+        if not token:
+            raise ValueError("Status token is not configured")
+        request = Request(TELEGRAM_STATUS_URL, headers={"Authorization": f"Bearer {token}"})
+        with build_opener(NoStatusRedirect()).open(request, timeout=15) as response:
+            data = json.loads(response.read(16385))
+        groups = data.get("groups") or {}
+        return {
+            "ok": bool(data.get("ok")),
+            "state": data.get("state"),
+            "processed": int(data.get("processed") or 0),
+            "startedAt": data.get("startedAt"),
+            "finishedAt": data.get("finishedAt"),
+            "groups": {key: int(groups.get(key) or 0) for key in ("complete", "more", "failed", "protected")},
+        }
+    except (OSError, ValueError, TypeError, HTTPError, URLError):
+        raise RuntimeError("Telegram status is unavailable.") from None
 
 
 def destination_from_savepath(savepath):
@@ -688,6 +721,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         clean_path = self.path.split("?", 1)[0]
+        if clean_path == "/telegram/audiobooks/status":
+            try:
+                self.send_json(200, telegram_status())
+            except RuntimeError:
+                self.send_json(503, {"ok": False, "error": "Telegram status is unavailable."})
+            return
         if clean_path in {"/jobs", "/jobs/"}:
             with jobs_lock:
                 items = [dict(job) for job in jobs.values()]

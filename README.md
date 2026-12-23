@@ -14,6 +14,18 @@ This repo is the source of truth for the custom torrent UI served at `torrents.p
 
 The UI uses all of those directly from the browser, so the reverse proxy on the same host must expose them.
 
+## Telegram audiobook status
+
+The Telegram audiobooks panel reads aggregate sync status through a local
+read-only proxy. It refreshes every 30 seconds while expanded and visible.
+The proxy requires a read-only status token at
+`/run/secrets/telegram-status-token`. Derive it on the API VM using
+HMAC-SHA256 with the Telegram control token as the key and
+`telegram-status-v1` as the message, encoded as lowercase hex. Provision the
+derived value privately on the torrents VM and mount it read-only. Never send
+the control token to the browser or torrents UI. The API must support
+`GET /telegram/audiobooks/status`. Missing configuration displays Unavailable.
+
 The production `/api/v2/...` path is served by the bundled control plane. It
 keeps the browser-compatible qBittorrent API, aggregates torrent state from
 the Europe, Asia, and US nodes, and routes actions to the node that owns each

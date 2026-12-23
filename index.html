@@ -1499,6 +1499,17 @@
       </div>
     </section>
 
+    <details id="telegramSyncPanel" class="panel sync-panel">
+      <summary class="disclosure-summary">
+        <span class="disclosure-title"><strong>Telegram audiobooks</strong><span class="disclosure-copy">VM to GCS sync status</span></span>
+        <span class="disclosure-title"><span class="sync-runtime-pill"><strong id="telegramSyncState">Checking</strong></span><span class="disclosure-chevron">⌄</span></span>
+      </summary>
+      <div class="sync-shell">
+        <div id="telegramSyncDetails" class="status-box">Checking Telegram sync status…</div>
+        <button id="refreshTelegramSync" class="secondary" type="button">Refresh Telegram status</button>
+      </div>
+    </details>
+
     <details id="gcsSyncPanel" class="panel sync-panel">
       <summary class="disclosure-summary">
         <span class="disclosure-title"><strong>Bucket backup</strong><span class="disclosure-copy">Transfer status and backup details</span></span>
@@ -5022,6 +5033,38 @@
       }
     });
 
+    async function loadTelegramSyncStatus() {
+      const stateLabel = document.getElementById('telegramSyncState');
+      const details = document.getElementById('telegramSyncDetails');
+      try {
+        const response = await fetch('/telegram/audiobooks/status', { cache: 'no-store' });
+        if (!response.ok) throw new Error('Status unavailable');
+        const data = await response.json();
+        stateLabel.textContent = data.state || 'Unknown';
+        const groups = data.groups || {};
+        const finished = data.finishedAt ? ' · Finished ' + new Date(data.finishedAt).toLocaleString() : '';
+        details.textContent = 'Processed: ' + (data.processed || 0)
+          + ' · Groups complete: ' + (groups.complete || 0)
+          + ' · More pages: ' + (groups.more || 0)
+          + ' · Failed: ' + (groups.failed || 0)
+          + ' · Protected: ' + (groups.protected || 0) + finished;
+        details.className = 'status-box';
+      } catch (_) {
+        stateLabel.textContent = 'Unavailable';
+        details.textContent = 'Telegram sync status is unavailable.';
+        details.className = 'status-box error';
+      }
+    }
+    document.getElementById('refreshTelegramSync').addEventListener('click', loadTelegramSyncStatus);
+    document.getElementById('telegramSyncPanel').addEventListener('toggle', (event) => {
+      if (event.currentTarget.open) loadTelegramSyncStatus();
+    });
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && document.getElementById('telegramSyncPanel').open) {
+        loadTelegramSyncStatus();
+      }
+    }, 30000);
+    loadTelegramSyncStatus();
     loadGcsSyncStatus().catch(() => {});
     scheduleGcsSyncPolling(1000);
   </script>
