@@ -75,12 +75,19 @@ def telegram_status():
         with build_opener(NoStatusRedirect()).open(request, timeout=15) as response:
             data = json.loads(response.read(16385))
         groups = data.get("groups") or {}
+        activity = data.get("activity") or {}
+        phase = activity.get("phase")
         return {
             "ok": bool(data.get("ok")),
             "state": data.get("state"),
             "processed": int(data.get("processed") or 0),
             "startedAt": data.get("startedAt"),
             "finishedAt": data.get("finishedAt"),
+            "activity": {
+                "phase": phase if phase in ("scanning", "downloading", "reading_metadata", "uploading", "verifying") else None,
+                **{key: max(0, int(activity.get(key) or 0))
+                   for key in ("groupNumber", "groupCount", "scanned", "bytes", "totalBytes")},
+            } if activity else None,
             "groups": {key: int(groups.get(key) or 0) for key in ("complete", "more", "failed", "protected")},
         }
     except (OSError, ValueError, TypeError, HTTPError, URLError):
