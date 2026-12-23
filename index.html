@@ -5048,7 +5048,11 @@
         const current = activity.phase ? 'Group ' + activity.groupNumber + ' of ' + activity.groupCount
           + ' · ' + (phases[activity.phase] || activity.phase) + ' · Scanned ' + activity.scanned
           + (activity.totalBytes ? ' · ' + (activity.bytes / 1048576).toFixed(1)
-            + ' / ' + (activity.totalBytes / 1048576).toFixed(1) + ' MiB' : '') + '\n' : '';
+            + ' / ' + (activity.totalBytes / 1048576).toFixed(1) + ' MiB' : '')
+          + (activity.bytesPerSecond && ['downloading', 'uploading'].includes(activity.phase)
+            ? ' · ' + (activity.bytesPerSecond >= 1048576
+              ? (activity.bytesPerSecond / 1048576).toFixed(1) + ' MiB/s'
+              : (activity.bytesPerSecond / 1024).toFixed(1) + ' KiB/s') : '') + '\n' : '';
         const finished = data.finishedAt ? ' · Finished ' + new Date(data.finishedAt).toLocaleString() : '';
         details.textContent = current + 'Processed: ' + (data.processed || 0)
           + ' · Groups complete: ' + (groups.complete || 0)

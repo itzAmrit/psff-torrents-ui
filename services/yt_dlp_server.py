@@ -86,7 +86,7 @@ def telegram_status():
             "activity": {
                 "phase": phase if phase in ("scanning", "downloading", "reading_metadata", "uploading", "verifying") else None,
                 **{key: max(0, int(activity.get(key) or 0))
-                   for key in ("groupNumber", "groupCount", "scanned", "bytes", "totalBytes")},
+                   for key in ("groupNumber", "groupCount", "scanned", "bytes", "totalBytes", "bytesPerSecond")},
             } if activity else None,
             "groups": {key: int(groups.get(key) or 0) for key in ("complete", "more", "failed", "protected")},
         }
