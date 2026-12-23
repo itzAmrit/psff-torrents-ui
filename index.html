@@ -177,6 +177,39 @@
       background: var(--warn);
     }
 
+    button.global-stat.demand {
+      text-align: left;
+      cursor: pointer;
+      color: inherit;
+      font: inherit;
+    }
+
+    button.global-stat.demand:hover,
+    button.global-stat.demand[aria-expanded="true"] {
+      border-color: var(--warn);
+    }
+
+    .seed-demand-panel {
+      margin-top: 12px;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      background: rgba(3, 12, 18, 0.72);
+    }
+
+    .seed-demand-panel[hidden] { display: none; }
+    .seed-demand-panel h2 { margin: 0 0 4px; font-size: 17px; }
+    .seed-demand-list { list-style: none; margin: 10px 0 0; padding: 0; }
+    .seed-demand-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .seed-demand-list li > div { min-width: 0; overflow-wrap: anywhere; }
+
     .global-stat .label {
       display: block;
       font-size: 10px;
@@ -1488,15 +1521,21 @@
           <span class="label">Torrents</span>
           <strong id="torrentCount">0</strong>
         </article>
-        <article class="global-stat demand">
+        <button id="seedDemandToggle" class="global-stat demand" type="button" aria-expanded="false" aria-controls="seedDemandPanel">
           <span class="label">Seed demand</span>
           <strong id="seedDemandCount">0</strong>
-        </article>
+        </button>
         <article class="global-stat">
           <span class="label">Disk remaining</span>
           <strong id="remainingDiskSpace">—</strong>
         </article>
       </div>
+      <section id="seedDemandPanel" class="seed-demand-panel" aria-labelledby="seedDemandTitle" hidden>
+        <h2 id="seedDemandTitle">Torrents needing seeds</h2>
+        <p>These torrents have waiting leechers and at most one connected seed.</p>
+        <ul id="seedDemandList" class="seed-demand-list"></ul>
+        <p id="seedDemandEmpty" hidden>No torrents currently need seeds.</p>
+      </section>
     </section>
 
     <details id="telegramSyncPanel" class="panel sync-panel">
@@ -2030,6 +2069,10 @@
       globalDownloadSpeed: document.getElementById('globalDownloadSpeed'),
       globalUploadSpeed: document.getElementById('globalUploadSpeed'),
       seedDemandCount: document.getElementById('seedDemandCount'),
+      seedDemandToggle: document.getElementById('seedDemandToggle'),
+      seedDemandPanel: document.getElementById('seedDemandPanel'),
+      seedDemandList: document.getElementById('seedDemandList'),
+      seedDemandEmpty: document.getElementById('seedDemandEmpty'),
       torrentCount: document.getElementById('torrentCount'),
       totalDownloaded: document.getElementById('totalDownloaded'),
       totalUploaded: document.getElementById('totalUploaded'),
@@ -3466,20 +3509,44 @@
       `;
     }
 
+    let seedDemandSignature = '';
+
+    function renderSeedDemand(torrents) {
+      if (els.seedDemandPanel.hidden) return;
+      const rows = torrents.map((torrent) => ({
+        hash: torrent.hash,
+        name: torrent.name || 'Unnamed torrent',
+        leechers: Number(torrent.num_leechs || 0),
+        seeds: Number(torrent.num_seeds || 0),
+        category: String(torrent.category || '').trim() || 'Uncategorized'
+      })).sort((a, b) => b.leechers - a.leechers || a.name.localeCompare(b.name));
+      const signature = JSON.stringify(rows);
+      if (signature === seedDemandSignature) return;
+      seedDemandSignature = signature;
+      els.seedDemandEmpty.hidden = rows.length > 0;
+      els.seedDemandList.innerHTML = rows.map((row) =>
+        '<li><div><strong>' + escapeHtml(row.name) + '</strong><span class="torrent-sub">'
+        + escapeHtml(row.category) + ' · ' + row.leechers + ' waiting · ' + row.seeds
+        + ' connected seeds</span></div><button class="secondary" type="button" data-seed-manage="'
+        + escapeAttribute(row.hash) + '">Manage</button></li>'
+      ).join('');
+    }
+
     function renderTable() {
       hidePeerTooltip();
       const rows = filteredTorrents();
       const activeTorrents = state.torrents.filter(isActiveTorrent);
       const globalDownloadSpeed = state.torrents.reduce((total, torrent) => total + Number(torrent.dlspeed || 0), 0);
       const globalUploadSpeed = state.torrents.reduce((total, torrent) => total + Number(torrent.upspeed || 0), 0);
-      const seedDemand = state.torrents.filter(needsSeed).length;
+      const seedDemand = state.torrents.filter(needsSeed);
       const totalDownloaded = Number(state.serverState.alltime_dl);
       const totalUploaded = Number(state.serverState.alltime_ul);
       const remainingDiskSpace = Number(state.serverState.free_space_on_disk);
       els.activeTorrentCount.textContent = String(activeTorrents.length);
       els.globalDownloadSpeed.textContent = formatSpeed(globalDownloadSpeed);
       els.globalUploadSpeed.textContent = formatSpeed(globalUploadSpeed);
-      els.seedDemandCount.textContent = String(seedDemand);
+      els.seedDemandCount.textContent = String(seedDemand.length);
+      renderSeedDemand(seedDemand);
       els.torrentCount.textContent = String(state.torrents.length);
       els.totalDownloaded.textContent = Number.isFinite(totalDownloaded) && totalDownloaded >= 0
         ? formatBytes(totalDownloaded)
@@ -4813,6 +4880,16 @@
       }
     }
 
+    els.seedDemandToggle.addEventListener('click', () => {
+      const open = els.seedDemandPanel.hidden;
+      els.seedDemandPanel.hidden = !open;
+      els.seedDemandToggle.setAttribute('aria-expanded', String(open));
+      if (open) renderSeedDemand(state.torrents.filter(needsSeed));
+    });
+    els.seedDemandList.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-seed-manage]');
+      if (button) window.torrentActions.manage(button.dataset.seedManage);
+    });
     els.loginButton.addEventListener('click', login);
     els.password.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
