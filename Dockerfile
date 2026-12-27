@@ -12,4 +12,5 @@ COPY services/torrent_control_plane.py /opt/psff/torrent_control_plane.py
 COPY index.html /usr/share/nginx/html/index.html
 COPY restore-bootstrap.js /usr/share/nginx/html/restore-bootstrap.js
 
-RUN chmod 755 /docker-entrypoint.d/10-start-yt-dlp.sh
+RUN chmod 644 /usr/share/nginx/html/index.html /usr/share/nginx/html/restore-bootstrap.js \
+    && chmod 755 /docker-entrypoint.d/10-start-yt-dlp.sh
