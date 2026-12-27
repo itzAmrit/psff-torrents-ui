@@ -79,10 +79,16 @@ def telegram_status():
         phase = activity.get("phase")
         return {
             "ok": bool(data.get("ok")),
+            "health": data.get("health"),
             "state": data.get("state"),
             "processed": int(data.get("processed") or 0),
             "startedAt": data.get("startedAt"),
             "finishedAt": data.get("finishedAt"),
+            "workerStartedAt": data.get("workerStartedAt"),
+            "backfillDate": data.get("backfillDate"),
+            "groupProgress": data.get("groupProgress") or [],
+            "liveCursorsActive": int(data.get("liveCursorsActive") or 0),
+            "partialFiles": int(data.get("partialFiles") or 0),
             "activity": {
                 "phase": phase if phase in ("scanning", "downloading", "reading_metadata", "uploading", "verifying") else None,
                 **{key: max(0, int(activity.get(key) or 0))

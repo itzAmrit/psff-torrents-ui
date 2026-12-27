@@ -5120,6 +5120,7 @@
         stateLabel.textContent = data.state || 'Unknown';
         const groups = data.groups || {};
         const activity = data.activity || {};
+        const groupProgress = data.groupProgress || [];
         const phases = { scanning: 'Scanning messages', downloading: 'Downloading',
           reading_metadata: 'Reading metadata', uploading: 'Uploading to GCS', verifying: 'Verifying GCS' };
         const current = activity.phase ? 'Group ' + activity.groupNumber + ' of ' + activity.groupCount
@@ -5130,12 +5131,28 @@
             ? ' · ' + (activity.bytesPerSecond >= 1048576
               ? (activity.bytesPerSecond / 1048576).toFixed(1) + ' MiB/s'
               : (activity.bytesPerSecond / 1024).toFixed(1) + ' KiB/s') : '') + '\n' : '';
+        const targetDate = data.backfillDate
+          ? new Date(data.backfillDate + 'T00:00:00Z').toLocaleDateString(undefined,
+            { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : 'Unknown';
+        const groupSummary = groupProgress.length
+          ? groupProgress.map((group, index) => {
+            const complete = group.backfillCompleteForDate === data.backfillDate;
+            const current = activity.groupNumber === index + 1;
+            return 'G' + (index + 1) + ' ' + (complete ? 'complete' : current ? 'processing' : 'pending');
+          }).join(', ')
+          : 'Unavailable';
+        const uptime = data.workerStartedAt ? ' since ' + new Date(data.workerStartedAt).toLocaleString() : '';
         const finished = data.finishedAt ? ' · Finished ' + new Date(data.finishedAt).toLocaleString() : '';
-        details.textContent = current + 'Processed: ' + (data.processed || 0)
-          + ' · Groups complete: ' + (groups.complete || 0)
-          + ' · More pages: ' + (groups.more || 0)
-          + ' · Failed: ' + (groups.failed || 0)
-          + ' · Protected: ' + (groups.protected || 0) + finished;
+        details.textContent = 'Worker: ' + (data.state || 'unknown') + uptime
+          + ' · Health: ' + (data.health || 'unknown') + '\n'
+          + 'Processed this run: ' + (data.processed || 0)
+          + ' · Current backfill date: ' + targetDate + '\n'
+          + 'Groups: ' + groupSummary
+          + ' · Latest-message cursors active: ' + (data.liveCursorsActive || 0) + '/' + groupProgress.length
+          + ' · Partial files: ' + (data.partialFiles || 0) + ' resumable\n'
+          + (current || 'Current activity: idle')
+          + ' · Continuing automatically toward earlier dates while monitoring new uploads.'
+          + finished;
         details.className = 'status-box';
       } catch (_) {
         stateLabel.textContent = 'Unavailable';

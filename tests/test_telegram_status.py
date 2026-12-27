@@ -17,6 +17,9 @@ class TelegramStatusTests(unittest.TestCase):
             response.__enter__.return_value = io.BytesIO(json.dumps({
                 "ok": True, "state": "running", "processed": 4,
                 "groups": {"complete": 1, "privateId": "secret"},
+                "health": "healthy", "backfillDate": "2026-12-09",
+                "liveCursorsActive": 3, "partialFiles": 4,
+                "groupProgress": [{"groupId": "-1001", "liveHighWaterId": 12}],
                 "filename": "private.m4b",
             }).encode())
             opener = MagicMock()
@@ -28,6 +31,9 @@ class TelegramStatusTests(unittest.TestCase):
             self.assertEqual(status["processed"], 4)
             self.assertNotIn("filename", status)
             self.assertNotIn("privateId", status["groups"])
+            self.assertEqual(status["backfillDate"], "2026-12-09")
+            self.assertEqual(status["liveCursorsActive"], 3)
+            self.assertEqual(status["partialFiles"], 4)
             request = opener.open.call_args.args[0]
             self.assertEqual(request.get_header("Authorization"), "Bearer read-only-token")
 
